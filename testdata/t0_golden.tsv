@@ -1,0 +1,5 @@
+# amount\tcountry\trisk.score\tmerchant.category\texpected
+150\tUS\t2\tadult\tblock
+50\tGB\t2\tbook\tallow
+50\tGB\t10\tbook\treview
+50\tCA\t2\tadult\treview

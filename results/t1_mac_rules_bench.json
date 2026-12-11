@@ -1,0 +1,13 @@
+{
+  "label": "T1-mac",
+  "seed": 2135587861,
+  "events": 100000,
+  "runs": 30,
+  "tree_median_ns": 8.65971e+06,
+  "tree_p05_ns": 8.43346e+06,
+  "bytecode_median_ns": 2.36125e+07,
+  "bytecode_p05_ns": 2.21682e+07,
+  "differential_mismatches": 0,
+  "tree_checksum": 2275140,
+  "bytecode_checksum": 2275140
+}
