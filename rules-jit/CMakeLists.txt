@@ -1,0 +1,56 @@
+cmake_minimum_required(VERSION 3.23)
+project(rules_jit VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+add_library(dsl_parser_frontend STATIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/../dsl-parser/src/parser.cpp)
+target_include_directories(dsl_parser_frontend PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/../dsl-parser/include)
+target_compile_options(dsl_parser_frontend PRIVATE -Wall -Wextra -Wpedantic)
+
+add_library(rules_core src/rules.cpp src/mlir.cpp)
+target_include_directories(rules_core PUBLIC include)
+target_link_libraries(rules_core PUBLIC dsl_parser_frontend)
+target_compile_options(rules_core PRIVATE -Wall -Wextra -Wpedantic)
+
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if(ENABLE_SANITIZERS)
+  target_compile_options(rules_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
+  target_link_options(rules_core PUBLIC -fsanitize=address,undefined)
+endif()
+
+add_executable(rules_tests tests/rules_tests.cpp)
+target_link_libraries(rules_tests PRIVATE rules_core)
+
+add_executable(rules_cli src/main.cpp)
+target_link_libraries(rules_cli PRIVATE rules_core)
+add_executable(rules_bench src/bench.cpp)
+target_link_libraries(rules_bench PRIVATE rules_core)
+if(ENABLE_SANITIZERS)
+  target_compile_options(rules_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+  target_link_options(rules_tests PRIVATE -fsanitize=address,undefined)
+  target_compile_options(rules_cli PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+  target_link_options(rules_cli PRIVATE -fsanitize=address,undefined)
+  target_compile_options(rules_bench PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+  target_link_options(rules_bench PRIVATE -fsanitize=address,undefined)
+endif()
+
+enable_testing()
+add_test(NAME rules_tests COMMAND rules_tests)
+
+find_package(MLIR CONFIG QUIET)
+if(MLIR_FOUND)
+  message(STATUS "MLIR found; emission, lowering, and ORC JIT targets are enabled")
+  add_executable(rules_mlir_validate src/mlir_validate.cpp)
+  target_link_libraries(rules_mlir_validate PRIVATE MLIR LLVM)
+  target_include_directories(rules_mlir_validate PRIVATE ${MLIR_INCLUDE_DIRS})
+  add_executable(rules_jit src/jit.cpp)
+  target_link_libraries(rules_jit PRIVATE MLIR LLVM MLIRExecutionEngine MLIRArithToLLVM MLIRControlFlowToLLVM MLIRFuncToLLVM)
+  target_include_directories(rules_jit PRIVATE ${MLIR_INCLUDE_DIRS})
+else()
+  message(STATUS "MLIR not found by CMake; semantic and interpreter gates remain available")
+endif()
