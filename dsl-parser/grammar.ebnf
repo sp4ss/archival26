@@ -1,0 +1,16 @@
+file        = { statement } ;
+statement   = action, [ expression ], [ ";" ] ;
+expression  = disjunction ;
+disjunction = conjunction, { "or", conjunction } ;
+conjunction = unary, { "and", unary } ;
+unary       = [ "not" ], comparison ;
+comparison  = primary, [ ( "=", "!=", "<", "<=", ">", ">=", "in" ), primary ] ;
+primary     = identifier | number | string | boolean | set | "(", expression, ")" ;
+set         = "[", [ primary, { ",", primary } ], "]" ;
+action      = identifier ;
+identifier  = letter, { letter | digit | "_" | "." } ;
+number      = [ "-" ], digit, { digit }, [ ".", digit, { digit } ] ;
+string      = '"', { any character except '"' or newline }, '"' ;
+boolean     = "true" | "false" ;
+
+(* A newline ends a statement. The lexer emits one newline token for each physical line. *)
